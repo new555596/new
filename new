@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>บางกอก สตรีทฟู้ด ไทคูน (Bangkok Street Food Tycoon)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Kanit', sans-serif;
+            touch-action: manipulation;
+        }
+        .bg-bangkok-day {
+            background-image: url('https://placehold.co/1200x800/87CEEB/FFFFFF?text=Bangkok+Day');
+            background-size: cover;
+            background-position: center;
+        }
+        .bg-bangkok-night {
+            background-image: url('https://placehold.co/1200x800/000033/FFFFFF?text=Bangkok+Night');
+            background-size: cover;
+            background-position: center;
+        }
+        .progress-bar-container {
+            width: 100%;
+            height: 10px;
+            background-color: #e0e0e0;
+            border-radius: 5px;
+            overflow: hidden;
+        }
+        .progress-bar {
+            height: 100%;
+            background-color: #4caf50;
+            transition: width 0.1s linear;
+        }
+        .cooking-bar {
+            position: relative;
+            width: 100%;
+            height: 25px;
+            background: linear-gradient(to right, #f44336, #ffeb3b, #4caf50, #ffeb3b, #f44336);
+            border-radius: 5px;
+            overflow: hidden;
+        }
+        .cooking-indicator {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            background-color: #000;
+            animation: moveIndicator 2s linear infinite;
+        }
+        @keyframes moveIndicator {
+            0% { left: 0%; }
+            50% { left: calc(100% - 4px); }
+            100% { left: 0%; }
+        }
+        .hidden { display: none; }
+    </style>
+</head>
+<body class="bg-gray-100 flex items-center justify-center min-h-screen">
+
+    <div id="game-container" class="w-full max-w-4xl min-h-[80vh] bg-white rounded-2xl shadow-2xl overflow-hidden flex flex-col">
+
+        <!-- Header -->
+        <div id="header" class="p-4 bg-orange-500 text-white flex justify-between items-center shadow-md">
+            <div>
+                <h1 class="text-xl font-bold">บางกอก สตรีทฟู้ด ไทคูน</h1>
+                <p id="game-phase-text" class="text-sm">กำลังโหลด...</p>
+            </div>
+            <div class="text-right">
+                <p class="text-lg font-semibold">💰 <span id="cash-display">1000</span> บาท</p>
+                <p class="text-md">⭐ <span id="rep-display">0</span>/100 ชื่อเสียง</p>
+                <p class="text-sm">📅 วันที่ <span id="day-display">1</span></p>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div id="main-content" class="flex-grow p-6 relative">
+
+            <!-- Start Screen -->
+            <div id="start-screen" class="flex flex-col items-center justify-center h-full text-center bg-bangkok-day rounded-lg">
+                <h2 class="text-5xl font-bold text-white mb-4" style="text-shadow: 2px 2px 4px #000;">บางกอก สตรีทฟู้ด ไทคูน</h2>
+                <p class="text-xl text-white mb-8" style="text-shadow: 1px 1px 2px #000;">จากรถเข็นข้างทาง สู่ตำนานราชาสตรีทฟู้ด!</p>
+                <button id="start-game-btn" class="px-8 py-4 bg-yellow-400 text-gray-800 font-bold text-2xl rounded-lg shadow-lg hover:bg-yellow-500 transform hover:scale-105 transition-transform">เริ่มกิจการ</button>
+            </div>
+
+            <!-- Day Phase: Market Selection -->
+            <div id="market-selection-screen" class="hidden">
+                <h3 class="text-2xl font-bold mb-4 text-center">ช่วงกลางวัน: ได้เวลาไปตลาด!</h3>
+                <p class="text-center mb-6">เลือกตลาดที่จะไปซื้อวัตถุดิบสำหรับคืนนี้</p>
+                <div id="market-list" class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <!-- Market cards will be injected here by JS -->
+                </div>
+            </div>
+
+            <!-- Day Phase: Ingredient Buying -->
+            <div id="ingredient-buying-screen" class="hidden">
+                <button id="back-to-markets-btn" class="mb-4 px-4 py-2 bg-gray-300 rounded-lg hover:bg-gray-400">&larr; กลับไปเลือกตลาด</button>
+                <h3 id="market-name-header" class="text-2xl font-bold mb-4 text-center">กำลังซื้อของที่...</h3>
+                <div class="bg-gray-50 p-4 rounded-lg shadow-inner max-h-80 overflow-y-auto mb-4">
+                    <table class="w-full">
+                        <thead class="bg-gray-200">
+                            <tr>
+                                <th class="p-2 text-left">วัตถุดิบ</th>
+                                <th class="p-2 text-center">ราคา (บาท/หน่วย)</th>
+                                <th class="p-2 text-center">จำนวนที่ซื้อ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="ingredient-list">
+                            <!-- Ingredient rows will be injected here by JS -->
+                        </tbody>
+                    </table>
+                </div>
+                <div class="text-center">
+                    <button id="start-night-btn" class="px-8 py-4 bg-red-600 text-white font-bold text-2xl rounded-lg shadow-lg hover:bg-red-700">เปิดร้าน!</button>
+                </div>
+            </div>
+
+            <!-- Night Phase: Selling -->
+            <div id="night-phase-screen" class="hidden bg-bangkok-night rounded-lg text-white p-4 min-h-[60vh] relative">
+                <div class="absolute top-2 right-2 bg-black bg-opacity-50 p-2 rounded">
+                    <p class="font-bold text-xl">เวลา: <span id="time-display">20:00</span></p>
+                </div>
+                <!-- Customer Slots -->
+                <div id="customer-slots" class="grid grid-cols-4 gap-4 mt-8">
+                    <!-- Customer cards will be injected here -->
+                </div>
+                
+                <!-- Inventory & Menu -->
+                <div class="absolute bottom-0 left-0 right-0 bg-black bg-opacity-60 p-4 rounded-t-lg">
+                    <div class="flex justify-between">
+                        <div>
+                            <h4 class="font-bold mb-2">วัตถุดิบในสต็อก</h4>
+                            <div id="inventory-display" class="flex gap-4 text-sm">
+                                <!-- Inventory items will be injected here -->
+                            </div>
+                        </div>
+                        <div>
+                            <h4 class="font-bold mb-2">เมนูที่ทำได้</h4>
+                            <div id="menu-display" class="flex gap-2">
+                                <!-- Menu buttons will be injected here -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- End of Day Summary -->
+            <div id="summary-screen" class="hidden flex flex-col items-center justify-center h-full text-center">
+                <h2 id="summary-header" class="text-4xl font-bold text-gray-800 mb-4">ปิดร้านสำหรับวันนี้!</h2>
+                <div class="bg-yellow-100 p-6 rounded-lg shadow-md w-full max-w-md">
+                    <p class="text-lg">รายรับ: <span id="summary-revenue" class="font-bold text-green-600">0</span> บาท</p>
+                    <p class="text-lg">ชื่อเสียงที่ได้รับ: <span id="summary-rep" class="font-bold text-blue-600">0</span></p>
+                    <hr class="my-4">
+                    <p class="text-xl">กำไรสุทธิ: <span id="summary-profit" class="font-bold text-2xl">0</span> บาท</p>
+                </div>
+                <div class="mt-8 space-x-4">
+                     <button id="upgrades-btn" class="px-6 py-3 bg-blue-500 text-white font-bold rounded-lg shadow-lg hover:bg-blue-600">อัปเกรดร้าน</button>
+                    <button id="next-day-btn" class="px-6 py-3 bg-green-500 text-white font-bold rounded-lg shadow-lg hover:bg-green-600">เริ่มวันถัดไป &rarr;</button>
+                </div>
+            </div>
+            
+             <!-- Upgrades Screen -->
+            <div id="upgrades-screen" class="hidden">
+                <button id="back-to-summary-btn" class="mb-4 px-4 py-2 bg-gray-300 rounded-lg hover:bg-gray-400">&larr; กลับไปหน้ารายงาน</button>
+                <h2 class="text-3xl font-bold text-center mb-6">อัปเกรดและพัฒนา</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Recipe Unlocks -->
+                    <div class="bg-white p-4 rounded-lg shadow">
+                        <h3 class="font-bold text-xl mb-2">ปลดล็อกสูตรอาหารใหม่</h3>
+                        <div id="recipe-unlock-list" class="space-y-2">
+                            <!-- Recipe unlock options here -->
+                        </div>
+                    </div>
+                    <!-- Stall Upgrades -->
+                    <div class="bg-white p-4 rounded-lg shadow">
+                        <h3 class="font-bold text-xl mb-2">อัปเกรดรถเข็น</h3>
+                        <div id="stall-upgrade-list" class="space-y-2">
+                            <!-- Stall upgrade options here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div> <!-- End Main Content -->
+
+        <!-- Modal for cooking -->
+        <div id="cooking-modal" class="hidden absolute inset-0 bg-black bg-opacity-75 flex items-center justify-center">
+            <div class="bg-white p-8 rounded-lg shadow-2xl text-center w-full max-w-sm">
+                <h3 id="cooking-item-name" class="text-2xl font-bold mb-4">กำลังทำ...</h3>
+                <p class="mb-4">กด "หยุด" ให้อยู่ในโซนสีเขียวเพื่อคุณภาพที่ดีที่สุด!</p>
+                <div class="cooking-bar">
+                    <div id="cooking-indicator" class="cooking-indicator"></div>
+                </div>
+                <button id="stop-cooking-btn" class="mt-6 w-full px-6 py-3 bg-red-600 text-white font-bold text-xl rounded-lg shadow-lg hover:bg-red-700">หยุด!</button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+
+            const SCREENS = {
+                start: document.getElementById('start-screen'),
+                marketSelection: document.getElementById('market-selection-screen'),
+                ingredientBuying: document.getElementById('ingredient-buying-screen'),
+                night: document.getElementById('night-phase-screen'),
+                summary: document.getElementById('summary-screen'),
+                upgrades: document.getElementById('upgrades-screen')
+            };
+
+            const DISPLAYS = {
+                cash: document.getElementById('cash-display'),
+                rep: document.getElementById('rep-display'),
+                day: document.getElementById('day-display'),
+                time: document.getElementById('time-display'),
+                phase: document.getElementById('game-phase-text'),
+                inventory: document.getElementById('inventory-display'),
+                menu: document.getElementById('menu-display')
+            };
+
+            const MODALS = {
+                cooking: document.getElementById('cooking-modal')
+            };
+
+            const GAME_DATA = {
+                ingredients: {
+                    pork: { name: 'เนื้อหมู', basePrice: 25 },
+                    papaya: { name: 'มะละกอ', basePrice: 15 },
+                    chilli: { name: 'พริก', basePrice: 5 },
+                    lime: { name: 'มะนาว', basePrice: 3 },
+                    noodle: { name: 'เส้นก๋วยเตี๋ยว', basePrice: 10 },
+                    shrimp: { name: 'กุ้งสด', basePrice: 40 },
+                    tofu: { name: 'เต้าหู้', basePrice: 8 },
+                    sticky_rice: { name: 'ข้าวเหนียว', basePrice: 10 },
+                },
+                recipes: {
+                    moo_ping: { 
+                        name: 'หมูปิ้ง', 
+                        ingredients: { pork: 1, sticky_rice: 1 },
+                        basePrice: 25, 
+                        unlocked: true,
+                        unlockCost: 0
+                    },
+                    som_tum: { 
+                        name: 'ส้มตำ', 
+                        ingredients: { papaya: 1, chilli: 2, lime: 1 },
+                        basePrice: 45,
+                        unlocked: false,
+                        unlockCost: 500
+                    },
+                    pad_thai: { 
+                        name: 'ผัดไทย', 
+                        ingredients: { noodle: 1, shrimp: 1, tofu: 1, lime: 1 },
+                        basePrice: 60,
+                        unlocked: false,
+                        unlockCost: 1000
+                    },
+                },
+                markets: {
+                    klong_toei: { 
+                        name: 'ตลาดคลองเตย', 
+                        description: 'ของสด ราคาถูก แต่คุณภาพไม่แน่นอน',
+                        priceMod: -0.2, 
+                        qualityMod: 0.9 
+                    },
+                    otk: { 
+                        name: 'ตลาด อ.ต.ก.', 
+                        description: 'วัตถุดิบพรีเมียม ดึงดูดลูกค้าไฮโซ',
+                        priceMod: 0.3, 
+                        qualityMod: 1.2 
+                    },
+                    local: {
+                        name: 'ตลาดนัดแถวบ้าน',
+                        description: 'สมดุลทั้งราคาและคุณภาพ',
+                        priceMod: 0,
+                        qualityMod: 1.0
+                    }
+                },
+                upgrades: {
+                    stove: {
+                        name: 'อัปเกรดเตา',
+                        description: 'ทำอาหารเร็วขึ้น 10%',
+                        levels: [
+                            { cost: 800, value: 0.9 },
+                            { cost: 2000, value: 0.8 },
+                        ],
+                        currentLevel: -1
+                    },
+                    cart: {
+                        name: 'ตกแต่งรถเข็น',
+                        description: 'เพิ่มชื่อเสียง +10',
+                        levels: [
+                            { cost: 500, value: 10 },
+                            { cost: 1500, value: 25 },
+                        ],
+                        currentLevel: -1
+                    }
+                }
+            };
+
+            let gameState = {
+                currentScreen: 'start',
+                day: 1,
+                cash: 1000,
+                reputation: 0,
+                inventory: {},
+                dailyData: {
+                    revenue: 0,
+                    repGained: 0,
+                    cost: 0
+                },
+                night: {
+                    time: 20,
+                    interval: null,
+                    customers: [null, null, null, null],
+                    spawnInterval: null
+                },
+                cooking: {
+                    active: false,
+                    recipe: null,
+                    customerSlot: -1,
+                    indicator: document.getElementById('cooking-indicator'),
+                    animationPaused: false
+                }
+            };
+            
+            function changeScreen(screenName) {
+                Object.values(SCREENS).forEach(s => s.classList.add('hidden'));
+                if (SCREENS[screenName]) {
+                    SCREENS[screenName].classList.remove('hidden');
+                    gameState.currentScreen = screenName;
+                }
+            }
+
+            function updateHeader() {
+                DISPLAYS.cash.textContent = Math.floor(gameState.cash);
+                DISPLAYS.rep.textContent = `${gameState.reputation}/100`;
+                DISPLAYS.day.textContent = gameState.day;
+
+                switch (gameState.currentScreen) {
+                    case 'marketSelection':
+                    case 'ingredientBuying':
+                        DISPLAYS.phase.textContent = 'ช่วงกลางวัน: เตรียมร้าน';
+                        break;
+                    case 'night':
+                        DISPLAYS.phase.textContent = 'ช่วงกลางคืน: เปิดร้าน!';
+                        break;
+                    case 'summary':
+                        DISPLAYS.phase.textContent = 'สรุปยอด';
+                        break;
+                    case 'start':
+                        DISPLAYS.phase.textContent = 'ยินดีต้อนรับ';
+                        break;
+                    case 'upgrades':
+                        DISPLAYS.phase.textContent = 'อัปเกรดร้าน';
+                        break;
+                }
+            }
+            
+            function showCookingModal(recipe, customerSlot) {
+                gameState.cooking.active = true;
+                gameState.cooking.recipe = recipe;
+                gameState.cooking.customerSlot = customerSlot;
+
+                document.getElementById('cooking-item-name').textContent = `กำลังทำ ${GAME_DATA.recipes[recipe].name}`;
+                MODALS.cooking.classList.remove('hidden');
+
+                // Start animation
+                gameState.cooking.indicator.style.animation = 'none';
+                void gameState.cooking.indicator.offsetWidth; // Trigger reflow
+                gameState.cooking.indicator.style.animation = 'moveIndicator 2s linear infinite';
+                gameState.cooking.animationPaused = false;
+            }
+
+            function stopCooking() {
+                if (!gameState.cooking.active || gameState.cooking.animationPaused) return;
+
+                gameState.cooking.animationPaused = true;
+                const indicator = gameState.cooking.indicator;
+                const bar = indicator.parentElement;
+                const position = indicator.offsetLeft / bar.offsetWidth;
+
+                indicator.style.animationPlayState = 'paused';
+
+                let quality = 'พอใช้';
+                let repBonus = 0;
+                let priceMultiplier = 1.0;
+
+                // Position: 0-0.2 (red), 0.2-0.4 (yellow), 0.4-0.6 (green), 0.6-0.8 (yellow), 0.8-1.0 (red)
+                if (position > 0.4 && position < 0.6) {
+                    quality = 'สมบูรณ์แบบ';
+                    repBonus = 2;
+                    priceMultiplier = 1.2;
+                } else if ((position > 0.2 && position <= 0.4) || (position >= 0.6 && position < 0.8)) {
+                    quality = 'อร่อย';
+                    repBonus = 1;
+                    priceMultiplier = 1.0;
+                } else {
+                    quality = 'ไหม้';
+                    repBonus = -2;
+                    priceMultiplier = 0; // No money for burnt food
+                }
+                
+                setTimeout(() => {
+                    MODALS.cooking.classList.add('hidden');
+                    serveCustomer(gameState.cooking.customerSlot, quality, repBonus, priceMultiplier);
+                    gameState.cooking.active = false;
+                }, 500);
+            }
+
+            function serveCustomer(slot, quality, repBonus, priceMultiplier) {
+                const customer = gameState.night.customers[slot];
+                if (!customer) return;
+
+                if (quality !== 'ไหม้') {
+                    const price = GAME_DATA.recipes[customer.order].basePrice * priceMultiplier;
+                    gameState.cash += price;
+                    gameState.dailyData.revenue += price;
+                }
+
+                gameState.reputation = Math.max(0, gameState.reputation + repBonus);
+                gameState.dailyData.repGained += repBonus;
+                
+                clearCustomer(slot);
+                updateHeader();
+            }
+
+
+            function initDayPhase() {
+                changeScreen('marketSelection');
+                const marketList = document.getElementById('market-list');
+                marketList.innerHTML = '';
+
+                for (const key in GAME_DATA.markets) {
+                    const market = GAME_DATA.markets[key];
+                    const card = document.createElement('div');
+                    card.className = 'p-6 bg-white rounded-lg shadow-lg hover:shadow-xl transform hover:-translate-y-1 transition-all cursor-pointer';
+                    card.innerHTML = `
+                        <h4 class="text-xl font-bold">${market.name}</h4>
+                        <p class="text-gray-600">${market.description}</p>
+                    `;
+                    card.onclick = () => showIngredientBuying(key);
+                    marketList.appendChild(card);
+                }
+                updateHeader();
+            }
+
+            function showIngredientBuying(marketKey) {
+                changeScreen('ingredientBuying');
+                const market = GAME_DATA.markets[marketKey];
+                document.getElementById('market-name-header').textContent = `ซื้อของที่ ${market.name}`;
+                const ingredientList = document.getElementById('ingredient-list');
+                ingredientList.innerHTML = '';
+                
+                for (const key in GAME_DATA.ingredients) {
+                    const ingredient = GAME_DATA.ingredients[key];
+                    const price = Math.round(ingredient.basePrice * (1 + market.priceMod) * (1 + (Math.random() - 0.5) * 0.1)); // Fluctuate price
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td class="p-2">${ingredient.name}</td>
+                        <td class="p-2 text-center">${price}</td>
+                        <td class="p-2 text-center">
+                            <button class="px-2 bg-gray-200 rounded" data-op="minus" data-key="${key}" data-price="${price}">-</button>
+                            <span id="amount-${key}" class="inline-block w-8 text-center">0</span>
+                            <button class="px-2 bg-gray-200 rounded" data-op="plus" data-key="${key}" data-price="${price}">+</button>
+                        </td>
+                    `;
+                    ingredientList.appendChild(row);
+                }
+            }
+            
+            function handleIngredientPurchase(event) {
+                const target = event.target;
+                if (!target.dataset.op) return;
+
+                const key = target.dataset.key;
+                const price = parseInt(target.dataset.price);
+                const amountSpan = document.getElementById(`amount-${key}`);
+                let currentAmount = parseInt(amountSpan.textContent);
+
+                if (target.dataset.op === 'plus') {
+                    if (gameState.cash >= price) {
+                        gameState.cash -= price;
+                        gameState.dailyData.cost += price;
+                        gameState.inventory[key] = (gameState.inventory[key] || 0) + 1;
+                        amountSpan.textContent = currentAmount + 1;
+                    }
+                } else if (target.dataset.op === 'minus') {
+                    if (currentAmount > 0) {
+                         gameState.cash += price;
+                         gameState.dailyData.cost -= price;
+                         gameState.inventory[key] -= 1;
+                         amountSpan.textContent = currentAmount - 1;
+                    }
+                }
+                updateHeader();
+                updateInventoryDisplay();
+            }
+
+            function initNightPhase() {
+                changeScreen('night');
+                gameState.night.time = 20;
+                DISPLAYS.time.textContent = '20:00';
+                gameState.night.customers.fill(null);
+
+                gameState.night.interval = setInterval(advanceTime, 1000);
+                gameState.night.spawnInterval = setInterval(spawnCustomer, 4000); // New customer every 4 seconds
+
+                updateHeader();
+                updateInventoryDisplay();
+                updateMenuDisplay();
+                renderCustomers();
+            }
+            
+            function advanceTime() {
+                gameState.night.time++;
+                DISPLAYS.time.textContent = `${gameState.night.time}:00`;
+
+                // Update customer patience
+                gameState.night.customers.forEach((customer, index) => {
+                    if (customer) {
+                        customer.patience -= 1;
+                        if (customer.patience <= 0) {
+                            gameState.reputation = Math.max(0, gameState.reputation - 5);
+                            clearCustomer(index);
+                        }
+                    }
+                });
+                renderCustomers();
+
+                if (gameState.night.time >= 24) {
+                    endNightPhase();
+                }
+            }
+
+            function spawnCustomer() {
+                const emptySlot = gameState.night.customers.findIndex(c => c === null);
+                if (emptySlot === -1) return;
+
+                const availableRecipes = Object.keys(GAME_DATA.recipes).filter(r => GAME_DATA.recipes[r].unlocked);
+                if (availableRecipes.length === 0) return;
+
+                const randomRecipe = availableRecipes[Math.floor(Math.random() * availableRecipes.length)];
+                
+                gameState.night.customers[emptySlot] = {
+                    order: randomRecipe,
+                    patience: 100,
+                    maxPatience: 100,
+                    type: ['student', 'office', 'tourist'][Math.floor(Math.random()*3)]
+                };
+                renderCustomers();
+            }
+            
+            function clearCustomer(slot) {
+                gameState.night.customers[slot] = null;
+                renderCustomers();
+            }
+            
+            function cookFood(recipeId) {
+                const recipe = GAME_DATA.recipes[recipeId];
+
+                // Check ingredients
+                for (const ing in recipe.ingredients) {
+                    if ((gameState.inventory[ing] || 0) < recipe.ingredients[ing]) {
+                        // Not enough ingredients, maybe show a message
+                        console.log(`Not enough ${GAME_DATA.ingredients[ing].name}`);
+                        return;
+                    }
+                }
+
+                // Find customer
+                const customerSlot = gameState.night.customers.findIndex(c => c && c.order === recipeId);
+                if (customerSlot === -1) {
+                    console.log("No customer for this order.");
+                    return;
+                }
+                
+                // Deduct ingredients
+                for (const ing in recipe.ingredients) {
+                    gameState.inventory[ing] -= recipe.ingredients[ing];
+                }
+                updateInventoryDisplay();
+
+                // Start cooking mini-game
+                showCookingModal(recipeId, customerSlot);
+            }
+
+            function endNightPhase() {
+                clearInterval(gameState.night.interval);
+                clearInterval(gameState.night.spawnInterval);
+                showSummary();
+            }
+            
+            function showSummary() {
+                changeScreen('summary');
+                const profit = gameState.dailyData.revenue; // Cost is already deducted when buying
+                
+                document.getElementById('summary-revenue').textContent = Math.floor(gameState.dailyData.revenue);
+                document.getElementById('summary-rep').textContent = gameState.dailyData.repGained;
+                document.getElementById('summary-profit').textContent = Math.floor(profit);
+
+                if (gameState.reputation >= 100) {
+                     document.getElementById('summary-header').textContent = 'คุณคือสุดยอดราชาสตรีทฟู้ด!';
+                     document.getElementById('next-day-btn').disabled = true;
+                     document.getElementById('next-day-btn').textContent = 'จบเกม!';
+                }
+                updateHeader();
+            }
+            
+            function showUpgrades() {
+                changeScreen('upgrades');
+                renderUpgradeOptions();
+            }
+
+            function renderUpgradeOptions() {
+                const recipeList = document.getElementById('recipe-unlock-list');
+                const stallList = document.getElementById('stall-upgrade-list');
+                recipeList.innerHTML = '';
+                stallList.innerHTML = '';
+
+                // Recipes
+                for (const key in GAME_DATA.recipes) {
+                    const recipe = GAME_DATA.recipes[key];
+                    if (!recipe.unlocked) {
+                        const btn = document.createElement('button');
+                        btn.className = 'w-full text-left p-2 rounded hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed';
+                        btn.innerHTML = `<span>${recipe.name} - <span class="font-bold text-yellow-600">${recipe.unlockCost} ฿</span></span>`;
+                        btn.disabled = gameState.cash < recipe.unlockCost;
+                        btn.onclick = () => purchaseUnlock(key, 'recipe');
+                        recipeList.appendChild(btn);
+                    }
+                }
+
+                // Stall Upgrades
+                for (const key in GAME_DATA.upgrades) {
+                    const upgrade = GAME_DATA.upgrades[key];
+                    const currentLevel = upgrade.currentLevel;
+                    const nextLevel = upgrade.levels[currentLevel + 1];
+
+                    if (nextLevel) {
+                         const btn = document.createElement('button');
+                        btn.className = 'w-full text-left p-2 rounded hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed';
+                        btn.innerHTML = `<span>${upgrade.name} (Lv.${currentLevel + 2}) - <span class="font-bold text-yellow-600">${nextLevel.cost} ฿</span></span><p class="text-xs text-gray-500">${upgrade.description}</p>`;
+                        btn.disabled = gameState.cash < nextLevel.cost;
+                        btn.onclick = () => purchaseUnlock(key, 'upgrade');
+                        stallList.appendChild(btn);
+                    } else {
+                         const div = document.createElement('div');
+                         div.className = 'p-2 opacity-50';
+                         div.textContent = `${upgrade.name} (อัปเกรดสูงสุดแล้ว)`;
+                         stallList.appendChild(div);
+                    }
+                }
+            }
+            
+            function purchaseUnlock(key, type) {
+                if(type === 'recipe') {
+                    const recipe = GAME_DATA.recipes[key];
+                    if(gameState.cash >= recipe.unlockCost) {
+                        gameState.cash -= recipe.unlockCost;
+                        recipe.unlocked = true;
+                    }
+                } else if (type === 'upgrade') {
+                    const upgrade = GAME_DATA.upgrades[key];
+                    const nextLevel = upgrade.levels[upgrade.currentLevel + 1];
+                    if (nextLevel && gameState.cash >= nextLevel.cost) {
+                        gameState.cash -= nextLevel.cost;
+                        upgrade.currentLevel++;
+                        // Apply effect, e.g. gameState.cookingTimeMultiplier = nextLevel.value
+                        if (key === 'cart') {
+                            gameState.reputation += nextLevel.value;
+                        }
+                    }
+                }
+
+                updateHeader();
+                renderUpgradeOptions();
+            }
+
+            function startNextDay() {
+                gameState.day++;
+                gameState.dailyData = { revenue: 0, repGained: 0, cost: 0 };
+                initDayPhase();
+            }
+            
+            function updateInventoryDisplay() {
+                DISPLAYS.inventory.innerHTML = Object.entries(gameState.inventory)
+                    .filter(([key, value]) => value > 0)
+                    .map(([key, value]) => `<div>${GAME_DATA.ingredients[key].name}: ${value}</div>`)
+                    .join('');
+            }
+            
+            function updateMenuDisplay() {
+                DISPLAYS.menu.innerHTML = '';
+                for (const key in GAME_DATA.recipes) {
+                    if (GAME_DATA.recipes[key].unlocked) {
+                        const recipe = GAME_DATA.recipes[key];
+                        const btn = document.createElement('button');
+                        btn.className = 'px-3 py-2 bg-green-600 text-white font-semibold rounded-lg shadow hover:bg-green-700 disabled:bg-gray-500 disabled:cursor-not-allowed';
+                        btn.textContent = recipe.name;
+                        btn.onclick = () => cookFood(key);
+                        
+                        // Check if can be cooked
+                        let canCook = true;
+                        for (const ing in recipe.ingredients) {
+                             if ((gameState.inventory[ing] || 0) < recipe.ingredients[ing]) {
+                                 canCook = false;
+                                 break;
+                             }
+                        }
+                        btn.disabled = !canCook;
+
+                        DISPLAYS.menu.appendChild(btn);
+                    }
+                }
+            }
+
+            function renderCustomers() {
+                const slots = document.getElementById('customer-slots');
+                slots.innerHTML = '';
+                gameState.night.customers.forEach((customer, index) => {
+                    const slot = document.createElement('div');
+                    slot.className = 'h-48 bg-gray-800 bg-opacity-70 rounded-lg p-3 flex flex-col justify-between';
+                    if (customer) {
+                        slot.innerHTML = `
+                            <div class="text-center">
+                                <p class="text-4xl">🧑‍🍳</p>
+                                <p class="font-bold text-yellow-300">${GAME_DATA.recipes[customer.order].name}</p>
+                            </div>
+                            <div>
+                                <p class="text-xs text-center mb-1">ความอดทน</p>
+                                <div class="progress-bar-container">
+                                    <div class="progress-bar" style="width: ${customer.patience}%;"></div>
+                                </div>
+                            </div>
+                        `;
+                    }
+                    slots.appendChild(slot);
+                });
+            }
+
+
+            // Initial setup
+            document.getElementById('start-game-btn').addEventListener('click', () => initDayPhase());
+            document.getElementById('back-to-markets-btn').addEventListener('click', initDayPhase);
+            document.getElementById('ingredient-list').addEventListener('click', handleIngredientPurchase);
+            document.getElementById('start-night-btn').addEventListener('click', initNightPhase);
+            document.getElementById('next-day-btn').addEventListener('click', startNextDay);
+            document.getElementById('stop-cooking-btn').addEventListener('click', stopCooking);
+            document.getElementById('upgrades-btn').addEventListener('click', showUpgrades);
+            document.getElementById('back-to-summary-btn').addEventListener('click', showSummary);
+
+
+            updateHeader();
+            changeScreen('start');
+
+        });
+    </script>
+</body>
+</html>
